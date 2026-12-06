@@ -86,6 +86,7 @@ private fun MusicScreen(future: ListenableFuture<MediaController>?, readTracks: 
     var search by remember { mutableStateOf("") }
     var allowed by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, permission()) == PackageManager.PERMISSION_GRANTED) }
     var playing by remember { mutableStateOf(false) }
+    var hasCurrentTrack by remember { mutableStateOf(false) }
     var title by remember { mutableStateOf("Choose a song") }
     var artist by remember { mutableStateOf("Your library is ready") }
     var pos by remember { mutableLongStateOf(0L) }
@@ -99,18 +100,22 @@ private fun MusicScreen(future: ListenableFuture<MediaController>?, readTracks: 
         val p = player
         val listener = object : Player.Listener {
             override fun onIsPlayingChanged(value: Boolean) { playing = value }
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { hasCurrentTrack = mediaItem != null }
+            override fun onPlaybackStateChanged(playbackState: Int) { hasCurrentTrack = p?.currentMediaItem != null }
             override fun onMediaMetadataChanged(metadata: MediaMetadata) {
                 title = metadata.title?.toString() ?: "Unknown title"; artist = metadata.artist?.toString() ?: "Unknown artist"
             }
         }
         p?.addListener(listener)
+        hasCurrentTrack = p?.currentMediaItem != null
+        p?.currentMediaMetadata?.let { title = it.title?.toString() ?: title; artist = it.artist?.toString() ?: artist }
         onDispose { p?.removeListener(listener) }
     }
     LaunchedEffect(player) { while (true) { player?.let { pos = it.currentPosition.coerceAtLeast(0); dur = it.duration.coerceAtLeast(0); playing = it.isPlaying }; delay(500) } }
     val shown = remember(tracks, search) { tracks.filter { search.isBlank() || it.title.contains(search, true) || it.artist.contains(search, true) || it.album.contains(search, true) } }
 
     Scaffold(containerColor = paper, bottomBar = {
-        if (player?.currentMediaItem != null) {
+        if (hasCurrentTrack) {
             Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(lime), contentAlignment = Alignment.Center) { Icon(Icons.Default.MusicNote, null) }
