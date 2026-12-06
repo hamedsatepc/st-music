@@ -1,33 +1,32 @@
 name: Android CI
-
 on:
   push:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
-
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.13
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+      - name: Build debug and release packages
+        run: gradle assembleDebug assembleRelease bundleRelease
+      - uses: actions/upload-artifact@v4
         with:
-          name: ST-Music-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: ST-Music-Android
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
